@@ -1,0 +1,4 @@
+/* Platz für Statusleiste und Home-Balken; unter Android macht das MainActivity */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-touch-callout:none}
+.panel{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
