@@ -160,5 +160,5 @@ GAMES.push(
     draw();
   }
 });
-const ORDER = ['sudoku', 'cross', 'wordle', 'soli', 'freecell', 'spider', 'crime', 'alibi', 'crown', 'line', 'search', 'sort', 'mines', 'nono', 'binairo', 'kaku', 'hashi', 'soko', 'hang', 'calc', 'code', 't2048', 'lights'];
+const ORDER = ['sudoku', 'cross', 'wordle', 'soli', 'freecell', 'spider', 'crime', 'alibi', 'crown', 'line', 'snake', 'search', 'sort', 'mines', 'nono', 'binairo', 'kaku', 'hashi', 'soko', 'hang', 'calc', 'code', 't2048', 'lights'];
 GAMES.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));

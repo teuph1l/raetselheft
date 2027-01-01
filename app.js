@@ -119,7 +119,7 @@ function deleteSheet() {
   openSheet(`${esc(who.name)} löschen?`, 'Alle Spielstände und Bestzeiten dieses Profils gehen verloren.', [['Behalten', profileSheet, 'main'], ['Endgültig löschen', () => {
     for (const g of GAMES) { store('save:' + g.id, null); store('seen:' + g.id, null); store('stats:' + g.id, null); g.levels.forEach((_, l) => store(bestKey(g, l), null)); }
     for (const k of ['daily', 'save:daily', 'pins', 'big', 'buzz', 'sound', 'plain']) store(k, null);
-    for (const g of ['cross', 'wordle', 'search', 'hang']) for (const l of ['de', 'en']) store(`used:${g}:${l}`, null);
+    for (const g of ['cross', 'wordle', 'search', 'hang', 'snake']) for (const l of ['de', 'en']) store(`used:${g}:${l}`, null);
     forgetPlayer(who.id);
     profiles = profiles.filter(p => p !== who); switchTo(profiles[0]);
   }, 'plain']]);
