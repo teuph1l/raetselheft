@@ -171,7 +171,7 @@ h1,h2,.tile b,.num{font-family:"Roboto Condensed","sans-serif-condensed",Roboto,
 .snow{min-height:34px;text-align:center;font-size:20px;line-height:34px;color:var(--soft);white-space:nowrap;overflow:hidden}
 .snow b{color:var(--ink);font-size:24px;letter-spacing:.04em}
 .snow .ok{color:var(--text-acc)}
-.snake{position:relative}
+.snake{position:relative;isolation:isolate}
 .snake span{position:relative;z-index:1;display:grid;place-items:center;margin:calc(var(--s)*.05);border-radius:calc(var(--s)*.2);background:var(--card);font-size:calc(var(--s)*.52);font-weight:700;line-height:1}
 .snake .sel{background:var(--acc);color:#fff}
 .strail{position:absolute;inset:0;pointer-events:none}

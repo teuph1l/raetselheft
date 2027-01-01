@@ -304,6 +304,31 @@ const DUELS = [
   rules: 'Ihr löst nacheinander <b>genau dasselbe Rätsel</b>, jeder für sich. Die bessere Zeit gewinnt. Tipps gibt es im Duell nicht. Wer nicht weiterkommt, kann über die Fahne oben rechts aufgeben. Bestzeiten und Statistik bleiben davon unberührt.'
 },
 {
+  id: 'snake2', name: 'Wort&shy;schlange', color: '#2f7d4f', hint: 'Wer findet mehr Wörter?', art: GAMES.find(g => g.id === 'snake').art,
+  levels: BOTH(['leicht', 'mittel', 'schwer'], ['4×4, je 2 Minuten, viele Wörter', '4×4, je 2 Minuten', '5×5, je 3 Minuten, ab 4 Buchstaben']),
+  rules: 'Ihr sucht <b>nacheinander</b> Wörter im <b>selben Feld</b>. Die andere Person schaut so lange weg. Wische von Buchstabe zu Buchstabe, auch schräg. Jedes Feld zählt pro Wort nur einmal. Die Uhr läuft los, sobald du <b>auf deinen Namen tippst</b>, und hält an, solange ein Fenster offen ist. Am Ende wird verglichen: Wörter, die <b>beide</b> gefunden haben, zählen nicht. Für die übrigen gibt es Punkte: 3 Buchstaben 1 Punkt, dann 2, 4, 6, 9 und ab 8 Buchstaben 12. Auf der schweren Stufe brauchen Wörter mindestens 4 Buchstaben.',
+  create(level) {
+    const z = GAMES.find(g => g.id === 'snake').create(level), time = level % 3 === 2 ? 180 : 120;
+    return { lang: z.lang, n: z.n, min: z.min, grid: z.grid, time, left: time, found: [[], []], turn: 0, wait: true };
+  },
+  mount(ui, s) {
+    const p = s.turn, mine = s.found[p], sum = ws => ws.reduce((t, w) => t + Snake.points(w), 0); let over = false;
+    const info = () => ui.show(p, null, `Noch <b>${clock(s.left)}</b>, ${mine.length} ${mine.length === 1 ? 'Wort' : 'Wörter'}`);
+    const board = snakeBoard(ui, s, mine, { ready: () => !over && !s.wait, start() {}, word() {}, info });
+    ui.tool('check', 'Fertig', () => { if (!over) openSheet('Schon fertig?', `${ui.names[p]} hat noch ${clock(s.left)} übrig.`, [['Weitersuchen', () => {}, 'main'], ['Fertig', done, 'plain']]); });
+    ui.tick(() => { if (over || s.wait) return; s.left--; info(); if (s.left <= 0) { quiet = false; buzz(); sfx('end'); done(); } else if (s.left % 5 === 0) run.persist(); });
+    function done() {
+      over = true; board.stop();
+      if (!p) { s.turn = 1; s.left = s.time; s.wait = true; return ui.remount(); }
+      const own = s.found.map((ws, i) => ws.filter(w => !s.found[1 - i].includes(w))), both = s.found[0].filter(w => s.found[1].includes(w)), pts = own.map(sum);
+      const some = ws => { const l = [...ws].sort((a, b) => b.length - a.length); return l.slice(0, 10).join(', ') + (l.length > 10 ? ` und ${l.length - 10} weitere` : ''); };
+      const line = (who, ws) => ws.length ? `<br><b>${who}:</b> ${some(ws)}.` : '';
+      ui.end(ui.best(pts), `${ui.result(pts, 'Punkte')}${line('Nur ' + ui.names[0], own[0])}${line('Nur ' + ui.names[1], own[1])}${line('Beide, zählt nicht', both)}<br>`);
+    }
+    if (s.wait) ui.pass(p, p ? `${ui.names[0]} ist fertig. Die Punkte bleiben bis zum Schluss geheim. Jetzt kommt genau dasselbe Feld, und die Uhr läuft, sobald du unten tippst.` : `Die Uhr läuft, sobald du unten tippst. ${ui.names[1]} schaut nicht zu.`, () => { s.wait = false; run.persist(); });
+  }
+},
+{
   bot: true, id: 'reversi', name: 'Reversi', color: '#1a7a50', hint: 'Steine umdrehen',
   art: '<g fill="#fff"><circle cx="22" cy="22" r="13"/><circle cx="48" cy="48" r="13"/></g><g fill="none" stroke="#fff" stroke-width="3"><circle cx="48" cy="22" r="11.500"/><circle cx="22" cy="48" r="11.500"/></g>',
   rules: 'Setze einen Stein so, dass du gegnerische Steine <b>zwischen zwei eigenen einschließt</b>, waagerecht, senkrecht oder schräg. Alle eingeschlossenen werden zu deinen. Mögliche Felder sind mit einem Punkt markiert. Wer nicht setzen kann, setzt aus. Kann keiner mehr, gewinnt, wer mehr Steine hat.',
