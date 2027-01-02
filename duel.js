@@ -65,7 +65,7 @@ function choosePlayer(i) {
 function newDuel(g, players = pair()) {
   const go = level => { run = null; playDuel(g, { level, players, state: g.create(level, players.length) }); };
   if (!g.levels) return go(0);
-  openSheet(g.name, run && run.active ? 'Eure laufende Partie wird dabei ersetzt.' : 'Wählt eine Größe.', g.levels.map(([name, desc], l) => [name, () => go(l), '', desc]));
+  openSheet(g.name, run && run.active ? 'Eure laufende Partie wird dabei ersetzt.' : g.extra ? 'Wählt eine Stufe.' : 'Wählt eine Größe.', [...(g.extra ? g.extra(() => newDuel(g, players)) : []), ...g.levels.map(([name, desc], l) => [name, () => go(l), '', desc])]);
 }
 
 function curtain(root, name, text, act, button = `Ich bin ${name}`, title = `Jetzt ist ${name} dran`) { // verdeckt alles, bis das Handy übergeben ist
@@ -113,14 +113,16 @@ function playDuel(g, save) {
     },
     pass(i, text, act) { if (solo) act(); else curtain(root, names[i], text, act); },
     remount() { me.persist(); playDuel(g, save); },
-    end(winner, text) {
+    end(winner, text, reveal) { // reveal(weiter) zeigt vor dem Ergebnis noch etwas auf dem Brett
       me.active = false; clearTimeout(timer); root.classList.remove('wait'); root.classList.add('over'); storeRaw(slot, null);
       if (winner >= 0) addWin(save.players, g.id, save.players[winner]);
-      sfx(winner < 0 ? 'end' : solo && bots[winner] >= 0 ? 'lose' : 'win');
-      const s = wins(save.players, g.id); if (!solo || (winner >= 0 && bots[winner] < 0)) buzz();
+      const s = wins(save.players, g.id), show = () => {
+      sfx(winner < 0 ? 'end' : solo && bots[winner] >= 0 ? 'lose' : 'win'); if (!solo || (winner >= 0 && bots[winner] < 0)) buzz();
       openSheet(winner < 0 ? 'Unentschieden' : `${names[winner]} gewinnt!`, `${text} ${many ? 'Siege in dieser Gruppe' : 'Stand bei diesem Spiel'}: ${short.map((n, i) => `${n} <b>${s[i]}</b>`).join(', ')}.`, [
         ['Revanche', () => { const players = [...save.players.slice(1), save.players[0]]; run = null; playDuel(g, { level: save.level, players, state: g.create(save.level, players.length) }); }, 'main', ''],
-        ...(g.levels ? [[g.party ? 'Andere Einstellung' : 'Andere Größe', () => newDuel(g, save.players)]] : []), ['Zur Auswahl', leave, 'plain']]);
+        ...(g.levels ? [[g.party || g.extra ? 'Andere Einstellung' : 'Andere Größe', () => newDuel(g, save.players)]] : []), ['Zur Auswahl', leave, 'plain']]);
+      };
+      if (reveal) reveal(() => whenFree(me, show)); else show();
     }
   };
   g.mount(ui, save.state);
@@ -305,27 +307,27 @@ const DUELS = [
 },
 {
   id: 'snake2', name: 'Wort&shy;schlange', color: '#2f7d4f', hint: 'Wer findet mehr Wörter?', art: GAMES.find(g => g.id === 'snake').art,
-  levels: BOTH(['leicht', 'mittel', 'schwer'], ['4×4, je 2 Minuten, viele Wörter', '4×4, je 2 Minuten', '5×5, je 3 Minuten, ab 4 Buchstaben']),
-  rules: 'Ihr sucht <b>nacheinander</b> Wörter im <b>selben Feld</b>. Die andere Person schaut so lange weg. Wische von Buchstabe zu Buchstabe, auch schräg. Jedes Feld zählt pro Wort nur einmal. Die Uhr läuft los, sobald du <b>auf deinen Namen tippst</b>, und hält an, solange ein Fenster offen ist. Am Ende wird verglichen: Wörter, die <b>beide</b> gefunden haben, zählen nicht. Für die übrigen gibt es Punkte: 3 Buchstaben 1 Punkt, dann 2, 4, 6, 9 und ab 8 Buchstaben 12. Auf der schweren Stufe brauchen Wörter mindestens 4 Buchstaben.',
+  get levels() { return snakeLevels(true); }, extra: again => snakeRows(true, again),
+  rules: 'Ihr sucht <b>nacheinander</b> Wörter im <b>selben Feld</b>. Die andere Person schaut so lange weg. Wische von Buchstabe zu Buchstabe, auch schräg. Jedes Feld zählt pro Wort nur einmal. Die Uhr läuft los, sobald du <b>auf deinen Namen tippst</b>, und hält an, solange ein Fenster offen ist. Am Ende wird verglichen: Wörter, die <b>beide</b> gefunden haben, zählen nicht. Für die übrigen gibt es Punkte: 3 Buchstaben 1 Punkt, dann 2, 4, 6, 9 und ab 8 Buchstaben 12. Auf der schweren Stufe brauchen Wörter mindestens 4 Buchstaben. Raster und Zeit stellt ihr vor dem Start ein.',
   create(level) {
-    const z = GAMES.find(g => g.id === 'snake').create(level), time = level % 3 === 2 ? 180 : 120;
+    const { n, time } = snakePlan(level, true), z = snakeNew(level, n);
     return { lang: z.lang, n: z.n, min: z.min, grid: z.grid, time, left: time, found: [[], []], turn: 0, wait: true };
   },
   mount(ui, s) {
     const p = s.turn, mine = s.found[p], sum = ws => ws.reduce((t, w) => t + Snake.points(w), 0); let over = false;
-    const info = () => ui.show(p, null, `Noch <b>${clock(s.left)}</b>, ${mine.length} ${mine.length === 1 ? 'Wort' : 'Wörter'}`);
-    const board = snakeBoard(ui, s, mine, { ready: () => !over && !s.wait, start() {}, word() {}, info });
+    const info = () => ui.show(p, null, `Noch ${snakeTime(s)}, ${mine.length} ${mine.length === 1 ? 'Wort' : 'Wörter'}`);
+    const board = snakeBoard(ui, s, mine, { ready: () => !over && !s.wait, word() {}, info });
     ui.tool('check', 'Fertig', () => { if (!over) openSheet('Schon fertig?', `${ui.names[p]} hat noch ${clock(s.left)} übrig.`, [['Weitersuchen', () => {}, 'main'], ['Fertig', done, 'plain']]); });
-    ui.tick(() => { if (over || s.wait) return; s.left--; info(); if (s.left <= 0) { quiet = false; buzz(); sfx('end'); done(); } else if (s.left % 5 === 0) run.persist(); });
+    ui.tick(() => { if (over || s.wait) return; s.left--; info(); snakeTick(s); if (s.left <= 0) { quiet = false; buzz(); sfx('end'); done(); } else if (s.left % 5 === 0) run.persist(); });
     function done() {
       over = true; board.stop();
       if (!p) { s.turn = 1; s.left = s.time; s.wait = true; return ui.remount(); }
-      const own = s.found.map((ws, i) => ws.filter(w => !s.found[1 - i].includes(w))), both = s.found[0].filter(w => s.found[1].includes(w)), pts = own.map(sum);
+      const best = Snake.longest(s.grid, s.n, s.lang, s.min, s.found.flat()), own = s.found.map((ws, i) => ws.filter(w => !s.found[1 - i].includes(w))), both = s.found[0].filter(w => s.found[1].includes(w)), pts = own.map(sum);
       const some = ws => { const l = [...ws].sort((a, b) => b.length - a.length); return l.slice(0, 10).join(', ') + (l.length > 10 ? ` und ${l.length - 10} weitere` : ''); };
       const line = (who, ws) => ws.length ? `<br><b>${who}:</b> ${some(ws)}.` : '';
-      ui.end(ui.best(pts), `${ui.result(pts, 'Punkte')}${line('Nur ' + ui.names[0], own[0])}${line('Nur ' + ui.names[1], own[1])}${line('Beide, zählt nicht', both)}<br>`);
+      ui.end(ui.best(pts), `${ui.result(pts, 'Punkte')}${line('Nur ' + ui.names[0], own[0])}${line('Nur ' + ui.names[1], own[1])}${line('Beide, zählt nicht', both)}<br>Das längste mögliche Wort war <b>${best}</b>.<br>`, next => board.reveal(best, next));
     }
-    if (s.wait) ui.pass(p, p ? `${ui.names[0]} ist fertig. Die Punkte bleiben bis zum Schluss geheim. Jetzt kommt genau dasselbe Feld, und die Uhr läuft, sobald du unten tippst.` : `Die Uhr läuft, sobald du unten tippst. ${ui.names[1]} schaut nicht zu.`, () => { s.wait = false; run.persist(); });
+    if (s.wait) ui.pass(p, p ? `${ui.names[0]} ist fertig. Die Punkte bleiben bis zum Schluss geheim. Jetzt kommt genau dasselbe Feld, und die Uhr läuft, sobald du unten tippst.` : `Die Uhr läuft, sobald du unten tippst. ${ui.names[1]} schaut nicht zu.`, () => { s.wait = false; run.persist(); board.deal(); });
   }
 },
 {

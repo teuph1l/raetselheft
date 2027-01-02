@@ -90,8 +90,8 @@ GAMES.push(
 {
   id: 'wordle', name: 'Wordle', color: '#56751a',
   art: '<g fill="#fff"><rect x="4" y="14" width="18" height="18" rx="4"/><rect x="25" y="14" width="18" height="18" rx="4" opacity=".4"/><rect x="46" y="14" width="18" height="18" rx="4" opacity=".4"/><rect x="4" y="36" width="18" height="18" rx="4"/><rect x="25" y="36" width="18" height="18" rx="4"/><rect x="46" y="36" width="18" height="18" rx="4"/></g><g fill="#56751a" font-size="14" font-weight="800" text-anchor="middle"><text x="13" y="28">W</text><text x="13" y="50">W</text><text x="34" y="50">O</text><text x="55" y="50">W</text></g>',
-  levels: BOTH(['leicht', 'mittel', 'schwer'], ['8 Versuche', '6 Versuche', '6 Versuche, Hinweise sind Pflicht']),
-  rules: 'Errate das Wort mit fünf Buchstaben. Nach jedem Versuch zeigen die Farben, wie nah du dran bist: <b>Grün</b> steht richtig, <b>Gelb</b> kommt vor, aber an anderer Stelle, <b>Grau</b> kommt nicht (oder nicht noch einmal) vor. Auf der schweren Stufe musst du gefundene Buchstaben weiter verwenden.',
+  levels: BOTH(['leicht', 'mittel', 'schwer'], ['8 Versuche', '6 Versuche', '6 Versuche, grüne und gelbe Buchstaben musst du weiter benutzen']),
+  rules: 'Errate das Wort mit fünf Buchstaben. Nach jedem Versuch zeigen die Farben, wie nah du dran bist: <b>Grün</b> steht richtig, <b>Gelb</b> kommt vor, aber an anderer Stelle, <b>Grau</b> kommt nicht (oder nicht noch einmal) vor. Auf der <b>schweren Stufe</b> gilt zusätzlich für jeden neuen Versuch: Grüne Buchstaben müssen an ihrer Stelle stehen bleiben, und gelbe müssen wieder im Wort vorkommen.',
   create(level, daily) {
     const r = daily ? null : recent('used:wordle:' + (level < 3 ? 'de' : 'en'), 400), s = Logic.wordleCreate(level, r ? r.old : []);
     if (r) r.add([s.secret]);

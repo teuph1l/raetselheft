@@ -439,10 +439,10 @@ const Logic = (() => {
     for (const r of rows) {
       const s = wordleScore(secret, r), need = {};
       for (let i = 0; i < 5; i++) {
-        if (s[i] === 2 && guess[i] !== r[i]) return `Stelle ${i + 1} muss ${r[i]} sein`;
+        if (s[i] === 2 && guess[i] !== r[i]) return `Grün bleibt: ${r[i]} muss an Stelle ${i + 1} stehen`;
         if (s[i]) need[r[i]] = (need[r[i]] || 0) + 1;
       }
-      for (const c in need) if (guess.split(c).length - 1 < need[c]) return `${c} muss vorkommen`;
+      for (const c in need) if (guess.split(c).length - 1 < need[c]) return `${c} muss ${need[c] > 1 ? need[c] + '-mal ' : ''}im Wort vorkommen`;
     }
     return '';
   }

@@ -14,8 +14,8 @@ let who = profiles.find(p => p.id === loadRaw('profile', 0)) || profiles[0];
 const key = (k, p = who) => p.id ? `p${p.id}:${k}` : k;
 const load = (k, d) => loadRaw(key(k), d), store = (k, v) => storeRaw(key(k), v);
 const clock = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-const bestKey = (g, l) => `best:${g.id}:${l}`;
-const bestText = (g, l) => { const b = load(bestKey(g, l), null); return b === null ? '' : g.score ? `Rekord ${b}` : `Bestzeit ${clock(b)}`; };
+const bestKey = (g, l, opt = '') => `best:${g.id}:${l}${opt}`; // opt: eigene Einstellungen mit eigenem Rekord (Wortschlange)
+const bestText = (g, l, opt) => { const b = load(bestKey(g, l, opt), null); return b === null ? '' : g.score ? `Rekord ${b}` : `Bestzeit ${clock(b)}`; };
 // Der Klick, der ein Spiel beendet, darf nicht gleich auf einen Knopf im neuen Fenster durchschlagen.
 let sheetSince = 0;
 sheet.addEventListener('click', e => { if (Date.now() - sheetSince < 350) e.stopImmediatePropagation(); }, true);
@@ -117,8 +117,8 @@ function nameSheet(title, value, done, back = profileSheet) {
 }
 function deleteSheet() {
   openSheet(`${esc(who.name)} löschen?`, 'Alle Spielstände und Bestzeiten dieses Profils gehen verloren.', [['Behalten', profileSheet, 'main'], ['Endgültig löschen', () => {
-    for (const g of GAMES) { store('save:' + g.id, null); store('seen:' + g.id, null); store('stats:' + g.id, null); g.levels.forEach((_, l) => store(bestKey(g, l), null)); }
-    for (const k of ['daily', 'save:daily', 'pins', 'big', 'buzz', 'sound', 'plain']) store(k, null);
+    for (const g of GAMES) { store('save:' + g.id, null); store('seen:' + g.id, null); store('stats:' + g.id, null); g.levels.forEach((_, l) => ['', ...(g.opts || [])].forEach(o => store(bestKey(g, l, o), null))); }
+    for (const k of ['daily', 'save:daily', 'pins', 'big', 'buzz', 'sound', 'plain', 'snakeset']) store(k, null);
     for (const g of ['cross', 'wordle', 'search', 'hang', 'snake']) for (const l of ['de', 'en']) store(`used:${g}:${l}`, null);
     forgetPlayer(who.id);
     profiles = profiles.filter(p => p !== who); switchTo(profiles[0]);
@@ -199,13 +199,16 @@ function home() {
 
 function pick(g) {
   const text = run && run.active ? 'Dein laufendes Spiel wird dabei ersetzt.' : 'Wähle eine Stufe.';
-  openSheet(g.name, text, g.levels.map(([name, desc], l) => [name, () => start(g, l), '', [desc, bestText(g, l)].filter(Boolean).join('<br>')]));
+  openSheet(g.name, text, [...(g.extra ? g.extra(() => pick(g)) : []), ...g.levels.map(([name, desc], l) => [name, () => start(g, l), '', [desc, bestText(g, l, g.opt && g.opt(l))].filter(Boolean).join('<br>')])]);
 }
 function start(g, level) {
   run = null; const go = () => { bump(g, s => { s.n++; }); play(g, { level, time: 0, state: g.create(level) }); };
   if (!g.slow) return go();
   const note = el('p', 'shuffling', g.slow === true ? 'Karten werden gemischt …' : g.slow); app.replaceChildren(note); setTimeout(() => { if (note.isConnected) go(); }, 50); // die Suche nach einer lösbaren Partie kann etwas dauern
 }
+
+// Ergebnis erst zeigen, wenn kein anderes Fenster offen ist, und nur, solange das Spiel noch auf dem Bildschirm steht
+function whenFree(me, act) { if (run !== me) return; if (sheet.hidden) act(); else setTimeout(() => whenFree(me, act), 300); }
 
 function play(g, save) {
   theme(g);
@@ -228,7 +231,7 @@ function play(g, save) {
   let onTick = () => {};
   me.tick = () => { save.time++; showTime(); onTick(); if (save.race || save.time % 5 === 0) me.persist(); };
   const again = [['Nochmal spielen', () => start(g, save.level), 'main'], ['Andere Stufe', () => pick(g)], ['Zur Übersicht', home, 'plain']];
-  const setBest = v => { const k = bestKey(g, save.level), old = load(k, null); if (old !== null && (g.score ? v <= old : v >= old)) return false; store(k, v); return true; };
+  const setBest = v => { const k = bestKey(g, save.level, save.state.opt), old = load(k, null); if (old !== null && (g.score ? v <= old : v >= old)) return false; store(k, v); return true; };
   const finish = () => { me.active = false; root.classList.add('over'); keep(null); };
   const solved = () => bump(g, s => { s.w++; s.n = Math.max(s.n, s.w); s.t += save.time; if (g.id === 'wordle') { const k = save.state.rows.length; s.d = s.d || {}; s.d[k] = (s.d[k] || 0) + 1; } });
   const endDaily = (ok, tips, head, text) => { const log = load('daily', {}); log[save.daily] = { ok, t: save.time, tips }; store('daily', log); dailySheet(save.daily, head, text); };
@@ -237,7 +240,7 @@ function play(g, save) {
     tool(ic, label, act) { const b = el('button', 'tool', ICON[ic] + `<span>${label}</span>`); b.onclick = act; if (!save.race || ic !== 'tip') tools.append(b); return b; }, // im Duell gibt es keine Tipps
     fit(fn) { me.refit = fn; },
     tick(fn) { onTick = fn; },
-    best: () => load(bestKey(g, save.level), null),
+    best: () => load(bestKey(g, save.level, save.state.opt), null),
     commit() { if (g.score && save.state.score) setBest(save.state.score); me.persist(); stepSound(g); },
     win(text, counts = true) { // counts: mit Tipps gelöst zählt nicht als Bestzeit
       finish(); buzz(); sfx('win'); moving(stage, [{ transform: 'none' }, { transform: 'scale(1.025)' }, { transform: 'none' }], 320);
@@ -248,7 +251,9 @@ function play(g, save) {
       openSheet('Geschafft!', `${text} Zeit <b>${clock(save.time)}</b>${record ? ', neue Bestzeit.' : '.'}`, again);
     },
     reached(text) { solved(); buzz(); sfx('win'); openSheet(text, `Du hast <b>${save.state.score}</b> Punkte.`, [['Weiterspielen', () => {}, 'main'], ['Neues Spiel', () => pick(g)]]); },
-    over(head, text) { finish(); solved(); buzz(); sfx('end'); openSheet(head, text, again); }, // Spiel auf Zeit: zu Ende gespielt zählt als gelöst
+    over(head, text, reveal) { // Spiel auf Zeit: zu Ende gespielt zählt als gelöst. reveal(weiter) zeigt vor dem Ergebnis noch etwas auf dem Brett
+      finish(); solved(); buzz(); sfx('end'); const show = () => whenFree(me, () => openSheet(head, text, again)); if (reveal) reveal(show); else show();
+    },
     lose(head, text, undo) {
       finish(); sfx('lose');
       if (save.race) return raceDone(save, false);
