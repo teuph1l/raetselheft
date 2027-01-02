@@ -169,6 +169,12 @@ function stats() {
   app.replaceChildren(h);
 }
 
+const KINDS = { Wörter: ['cross', 'wordle', 'snake', 'search', 'hang'], Karten: ['soli', 'freecell', 'spider'] }; // alles andere ist Logik
+const kind = g => Object.keys(KINDS).find(k => KINDS[k].includes(g.id)) || 'Logik';
+let filter = 'Alle';
+function lastOpen() { // zuletzt geöffnetes, noch nicht beendetes Rätsel. Das Tagesrätsel hat seinen eigenen Knopf
+  return GAMES.map(g => ({ g, s: load('save:' + g.id, null) })).filter(x => x.s && x.s.at).sort((a, b) => b.s.at - a.s.at)[0];
+}
 function home() {
   if (run) { run.persist(); run = null; }
   closeSheet(); page = 'home';
@@ -184,17 +190,30 @@ function home() {
   two.onclick = duels;
   const all = el('button', 'partybtn', '<svg viewBox="0 0 24 24"><path d="M4 20l5-13 8 8zM14 6c1-2 3-2 4-4M17 9c2-1 3 0 5-1M19 14l2 1"/></svg><span><b>Party</b><small>2 bis 6 Personen</small></span>'), row = el('div', 'groups');
   all.onclick = parties; row.append(two, all);
-  h.append(head, day, row, t);
-  for (const g of pinned(GAMES)) {
+  const last = lastOpen(), chips = el('div', 'chips');
+  h.append(head);
+  if (last) {
+    const { g, s } = last, go = el('button', 'daily resume', `<svg viewBox="0 0 68 68" aria-hidden="true">${g.art}</svg><span><b>Weiterspielen: ${g.name}</b><small>${g.levels[s.level][0]}, ${clock(s.time)}</small></span>`);
+    theme(g, go); go.onclick = () => play(g, s); h.append(go);
+  }
+  for (const k of ['Alle', 'Logik', 'Wörter', 'Karten']) {
+    const c = el('button', '', k); c.dataset.k = k; c.onclick = () => { filter = k; show(); }; chips.append(c);
+  }
+  h.append(day, row, chips, t);
+  const tiles = pinned(GAMES).map(g => {
     const s = load('save:' + g.id, null), b = el('button', 'tile');
     theme(g, b);
     b.innerHTML = `<svg viewBox="0 0 68 68" aria-hidden="true">${g.art}</svg><b>${g.name}</b><span>${s ? `Weiter: ${g.levels[s.level][0]}, ${clock(s.time)}` : `${g.levels.length} Stufen`}</span>`;
     b.onclick = () => { const cur = load('save:' + g.id, null); if (cur) play(g, cur); else { theme(g); pick(g); } };
-    t.append(withStar(b, g.id, home));
-  }
+    return { g, box: withStar(b, g.id, home) };
+  });
   const st = el('button', 'tile plain', '<svg viewBox="0 0 68 68" aria-hidden="true"><g fill="currentColor"><rect x="6" y="36" width="14" height="26" rx="4" opacity=".45"/><rect x="27" y="20" width="14" height="42" rx="4"/><rect x="48" y="6" width="14" height="56" rx="4" opacity=".7"/></g></svg><b>Statistik</b><span>Deine Ergebnisse</span>');
-  st.onclick = stats; t.append(st);
-  app.replaceChildren(h);
+  st.onclick = stats;
+  const show = () => {
+    for (const c of chips.children) c.setAttribute('aria-pressed', c.dataset.k === filter);
+    t.replaceChildren(...tiles.filter(x => filter === 'Alle' || kind(x.g) === filter).map(x => x.box), ...(filter === 'Alle' ? [st] : []));
+  };
+  show(); app.replaceChildren(h);
 }
 
 function pick(g) {
@@ -211,7 +230,7 @@ function start(g, level) {
 function whenFree(me, act) { if (run !== me) return; if (sheet.hidden) act(); else setTimeout(() => whenFree(me, act), 300); }
 
 function play(g, save) {
-  theme(g);
+  theme(g); save.at = Date.now();
   const root = el('div', 'game'), bar = el('div', 'bar'), title = el('div'), info = el('div', 'info'), stage = el('div', 'stage'), tools = el('div', 'tools');
   const time = el('small');
   const rules = () => openSheet('So geht’s', g.rules, [['Verstanden', () => {}, 'main']]);

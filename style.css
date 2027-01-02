@@ -23,7 +23,7 @@ h1,h2,.tile b,.num{font-family:"Roboto Condensed","sans-serif-condensed",Roboto,
 .tile{background:var(--acc);color:#fff;border-radius:16px;padding:14px;text-align:left;display:flex;flex-direction:column;min-height:136px}
 .tile:active{filter:brightness(.92)}
 .tile svg{width:52px;height:52px;margin-bottom:auto}
-.tile b{font-size:21px;line-height:1.15;margin-top:10px}
+.tile b{overflow-wrap:break-word;hyphens:auto;font-size:21px;line-height:1.15;margin-top:10px}
 .tile span{font-size:13px;line-height:1.3;margin-top:2px}
 
 .game{height:100%;display:flex;flex-direction:column;padding:8px 12px 12px;gap:8px}
@@ -258,6 +258,7 @@ h1,h2,.tile b,.num{font-family:"Roboto Condensed","sans-serif-condensed",Roboto,
 .daily{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;margin-bottom:12px;padding:10px 16px;text-align:left;border-radius:16px;background:var(--ink);color:var(--bg)}
 .daily svg{flex:none;width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .daily b,.daily small{display:block;line-height:1.3}
+.daily span{min-width:0}
 .daily b{font-size:17px}
 .daily small{font-size:14px;opacity:.85}
 .tile.plain{background:var(--card);color:var(--ink)}
@@ -278,6 +279,12 @@ h1,h2,.tile b,.num{font-family:"Roboto Condensed","sans-serif-condensed",Roboto,
 .dist div{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
 .dist i{height:12px;min-width:2px;border-radius:3px;background:var(--acc)}
 
+.daily.resume{background:var(--acc);color:#fff}
+.daily.resume svg{width:40px;height:40px;stroke:none}
+.daily.resume[data-g=lights]{color:#16232e}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.chips button{flex:1 1 auto;min-height:48px;padding:0 10px;border-radius:24px;background:var(--card);font-weight:600;transition:background-color .12s}
+.chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .daily.two{background:var(--card);color:var(--ink)}
 .versus{display:flex;align-items:center;gap:12px;margin:8px 0 16px}
 .versus button{flex:1;min-width:0;min-height:60px;padding:8px 12px;border-radius:14px;background:var(--card);border-bottom:5px solid var(--c)}
@@ -398,7 +405,7 @@ h1,h2,.tile b,.num{font-family:"Roboto Condensed","sans-serif-condensed",Roboto,
 .wordle span:nth-child(5n+2){animation-delay:.06s}.wordle span:nth-child(5n+3){animation-delay:.12s}.wordle span:nth-child(5n+4){animation-delay:.18s}.wordle span:nth-child(5n){animation-delay:.24s}
 @keyframes reveal{0%{background:transparent;border-color:var(--strong);color:var(--ink);transform:none}49%{background:transparent;border-color:var(--strong);color:var(--ink);transform:scaleY(.05)}50%{transform:scaleY(.05)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.tilebox{position:relative;display:grid}
+.tilebox{position:relative;display:grid;grid-template-columns:minmax(0,1fr)}
 .star{position:absolute;right:2px;top:2px;width:48px;height:48px;display:grid;place-items:center;color:#fff}
 .star svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;opacity:.65}
 .star.on svg{fill:currentColor;opacity:1}
