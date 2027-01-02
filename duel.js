@@ -86,7 +86,7 @@ function playDuel(g, save) {
   bar.append(backIcon('Zur Auswahl', leave), title,
     icon('Regeln', '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.4-1 .9-1 1.700M12 16.800v.1"/>', rules),
     icon('Partie beenden', '<path d="M6 21V4M6 4h12l-3 4.500 3 4.500H6"/>', () => me.active ? openSheet('Partie beenden?', '', [['Weiterspielen', () => {}, 'main'],
-      ...names.flatMap((n, i) => g.party || bots[i] >= 0 ? [] : [[`${n} gibt auf`, () => ui.end(1 - i, `${n} hat aufgegeben.`)]]), ...(solo || g.party ? [] : [['Unentschieden', () => ui.end(-1, 'Ihr habt euch geeinigt.')]]), ['Ohne Wertung abbrechen', () => { me.active = false; storeRaw(slot, null); leave(); }, 'plain']]) : newDuel(g, save.players)));
+      ...names.flatMap((n, i) => g.party || bots[i] >= 0 ? [] : [[`${n} gibt auf`, () => ui.end(1 - i, `${n} hat aufgegeben.`, null, true)]]), ...(solo || g.party ? [] : [['Unentschieden', () => ui.end(-1, 'Ihr habt euch geeinigt.')]]), ['Ohne Wertung abbrechen', () => { me.active = false; storeRaw(slot, null); leave(); }, 'plain']]) : newDuel(g, save.players)));
   root.append(bar, info, msg, stage, tools);
   app.replaceChildren(root);
   const slot = 'duel:save:' + g.id;
@@ -113,7 +113,7 @@ function playDuel(g, save) {
     },
     pass(i, text, act) { if (solo) act(); else curtain(root, names[i], text, act); },
     remount() { me.persist(); playDuel(g, save); },
-    end(winner, text, reveal) { // reveal(weiter) zeigt vor dem Ergebnis noch etwas auf dem Brett
+    end(winner, text, reveal, calm) { // reveal(weiter) zeigt vor dem Ergebnis noch etwas auf dem Brett; calm: ohne Jubel
       me.active = false; clearTimeout(timer); root.classList.remove('wait'); root.classList.add('over'); storeRaw(slot, null);
       if (winner >= 0) addWin(save.players, g.id, save.players[winner]);
       const s = wins(save.players, g.id), show = () => {
@@ -121,6 +121,7 @@ function playDuel(g, save) {
       openSheet(winner < 0 ? 'Unentschieden' : `${names[winner]} gewinnt!`, `${text} ${many ? 'Siege in dieser Gruppe' : 'Stand bei diesem Spiel'}: ${short.map((n, i) => `${n} <b>${s[i]}</b>`).join(', ')}.`, [
         ['Revanche', () => { const players = [...save.players.slice(1), save.players[0]]; run = null; playDuel(g, { level: save.level, players, state: g.create(save.level, players.length) }); }, 'main', ''],
         ...(g.levels ? [[g.party || g.extra ? 'Andere Einstellung' : 'Andere Größe', () => newDuel(g, save.players)]] : []), ['Zur Auswahl', leave, 'plain']]);
+      if (!calm && winner >= 0 && bots[winner] < 0) celebrate(stage);
       };
       if (reveal) reveal(() => whenFree(me, show)); else show();
     }
@@ -165,6 +166,7 @@ function raceDone(save, ok) {
   const s = wins(r.players, 'race');
   openSheet(w < 0 ? 'Unentschieden' : `${names[w]} gewinnt!`, `<span class="rank">${r.res.map((x, i) => `<span${i === w ? ' class="me"' : ''}><b>${names[i]}</b>${x.ok ? clock(x.t) : 'nicht gelöst'}</span>`).join('')}</span>Stand im Rätsel-Duell: ${names[0]} <b>${s[0]}</b>, ${names[1]} <b>${s[1]}</b>.`, [
     ['Revanche mit neuem Rätsel', () => raceStart(g, save.level, [...r.players].reverse()), 'main'], ['Anderes Rätsel', () => raceOpen(null, r.players)], ['Zur Auswahl', duels, 'plain']], duels);
+  if (w >= 0) celebrate(app);
 }
 
 const disc = (c, r = 4) => `<circle r="${r}" fill="${c}"/><circle r="${r * .62}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".5"/>`;

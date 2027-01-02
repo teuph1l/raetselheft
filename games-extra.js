@@ -127,7 +127,7 @@ GAMES.push({
     const flash = cls => { a.className = 'a'; void a.offsetWidth; a.className = 'a ' + cls; sfx(cls === 'good' ? 'good' : 'bad'); };
     ui.tick(() => {
       if (over || !s.on) return; s.left--; draw();
-      if (s.left <= 0) { over = true; ui.commit(); quiet = false; ui.over('Zeit um!', `<b>${s.score}</b> ${s.score === 1 ? 'Aufgabe' : 'Aufgaben'} gelöst, ${wrongWord(s.wrong)}.${s.score > before ? ' Neuer Rekord!' : before ? ` Dein Rekord ist ${before}.` : ''}`); }
+      if (s.left <= 0) { over = true; ui.commit(); quiet = false; ui.over('Zeit um!', `<b>${s.score}</b> ${s.score === 1 ? 'Aufgabe' : 'Aufgaben'} gelöst, ${wrongWord(s.wrong)}.${s.score > before ? ' Neuer Rekord!' : before ? ` Dein Rekord ist ${before}.` : ''}`, null, s.score > before); }
     });
     function draw() { q.textContent = s.task.q; a.textContent = s.cur || '?'; ui.info.innerHTML = `<span>Noch <b>${s.left}</b> s</span><span>Gelöst <b>${s.score}</b></span><span>Rekord <b>${Math.max(before, s.score)}</b></span>`; }
     draw();

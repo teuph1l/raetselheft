@@ -243,16 +243,16 @@ function play(g, save) {
     best: () => load(bestKey(g, save.level, save.state.opt), null),
     commit() { if (g.score && save.state.score) setBest(save.state.score); me.persist(); stepSound(g); },
     win(text, counts = true) { // counts: mit Tipps gelöst zählt nicht als Bestzeit
-      finish(); buzz(); sfx('win'); moving(stage, [{ transform: 'none' }, { transform: 'scale(1.025)' }, { transform: 'none' }], 320);
+      finish(); buzz(); sfx('win');
       if (save.race) return raceDone(save, true);
       solved();
-      if (save.daily) return endDaily(true, !counts, 'Geschafft!', `${text} Zeit <b>${clock(save.time)}</b>.`);
+      if (save.daily) { endDaily(true, !counts, 'Geschafft!', `${text} Zeit <b>${clock(save.time)}</b>.`); return celebrate(stage); }
       const record = counts && setBest(save.time);
-      openSheet('Geschafft!', `${text} Zeit <b>${clock(save.time)}</b>${record ? ', neue Bestzeit.' : '.'}`, again);
+      openSheet('Geschafft!', `${text} Zeit <b>${clock(save.time)}</b>${record ? ', neue Bestzeit.' : '.'}`, again); celebrate(stage, record);
     },
-    reached(text) { solved(); buzz(); sfx('win'); openSheet(text, `Du hast <b>${save.state.score}</b> Punkte.`, [['Weiterspielen', () => {}, 'main'], ['Neues Spiel', () => pick(g)]]); },
-    over(head, text, reveal) { // Spiel auf Zeit: zu Ende gespielt zählt als gelöst. reveal(weiter) zeigt vor dem Ergebnis noch etwas auf dem Brett
-      finish(); solved(); buzz(); sfx('end'); const show = () => whenFree(me, () => openSheet(head, text, again)); if (reveal) reveal(show); else show();
+    reached(text) { solved(); buzz(); sfx('win'); openSheet(text, `Du hast <b>${save.state.score}</b> Punkte.`, [['Weiterspielen', () => {}, 'main'], ['Neues Spiel', () => pick(g)]]); celebrate(stage); },
+    over(head, text, reveal, record) { // Jubel ab dem halben Rekord. Spiel auf Zeit: zu Ende gespielt zählt als gelöst. reveal(weiter) zeigt vor dem Ergebnis noch etwas auf dem Brett
+      finish(); solved(); buzz(); sfx('end'); const show = () => whenFree(me, () => { openSheet(head, text, again); const n = save.state.score; if (n && n * 2 >= ui.best()) celebrate(stage, record); }); if (reveal) reveal(show); else show();
     },
     lose(head, text, undo) {
       finish(); sfx('lose');

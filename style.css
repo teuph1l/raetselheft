@@ -548,3 +548,10 @@ h1,h2,.tile b,.num{font-family:"Roboto Condensed","sans-serif-condensed",Roboto,
 .big .players.many span{font-size:16px}
 /* dunkle Schrift auf hellen Akzentfarben */
 [data-g=lights] .on,[data-g=lights] .main,.tile[data-g=lights],[data-g=t2048] .main{color:#16232e}
+
+/* Jubel */
+.confetti{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
+.won{background-image:linear-gradient(90deg,#f0b400,#e8483f,#b05be0,#2b9be0,#35b26a);background-size:100% 6px;background-repeat:no-repeat}
+.won h2,.won p{text-align:center}
+.cheer{display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:100%;margin:0 auto 12px;padding:6px 18px 6px 10px;border-radius:30px;background:#f0b400;color:#16232e;font-size:19px}
+.cheer svg{width:30px;height:30px;fill:#fff;stroke:#16232e;stroke-width:1.6;stroke-linejoin:round}

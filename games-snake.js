@@ -117,7 +117,7 @@ GAMES.push({
     function end(head) {
       over = true; board.stop(); ui.commit();
       const best = Snake.longest(s.grid, s.n, s.lang, s.min, s.found), miss = [...Snake.solve(s.grid, s.n, Snake.list(s.lang, 'common'), s.min)].filter(w => w !== best && !s.found.includes(w)).sort((a, b) => b.length - a.length).slice(0, 10);
-      ui.over(head, `<b>${s.score}</b> ${s.score === 1 ? 'Punkt' : 'Punkte'} mit ${s.found.length} ${s.found.length === 1 ? 'Wort' : 'Wörtern'}.${s.score > before ? ' Neuer Rekord!' : before ? ` Dein Rekord ist ${before}.` : ''}<br>Das längste mögliche Wort war <b>${best}</b>${s.found.includes(best) ? ', und du hast es gefunden!' : '.'}${miss.length ? `<br>Das steckte auch noch drin: ${miss.join(', ')}.` : ''}`, next => board.reveal(best, next));
+      ui.over(head, `<b>${s.score}</b> ${s.score === 1 ? 'Punkt' : 'Punkte'} mit ${s.found.length} ${s.found.length === 1 ? 'Wort' : 'Wörtern'}.${s.score > before ? ' Neuer Rekord!' : before ? ` Dein Rekord ist ${before}.` : ''}<br>Das längste mögliche Wort war <b>${best}</b>${s.found.includes(best) ? ', und du hast es gefunden!' : '.'}${miss.length ? `<br>Das steckte auch noch drin: ${miss.join(', ')}.` : ''}`, next => board.reveal(best, next), s.score > before);
     }
     function info() { ui.info.innerHTML = `<span>Noch ${snakeTime(s)}</span><span>Punkte <b>${s.score}</b></span><span>Rekord <b>${Math.max(before, s.score)}</b></span>`; }
     if (s.left === s.time) board.deal();
