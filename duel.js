@@ -308,7 +308,7 @@ const DUELS = [
 {
   id: 'snake2', name: 'Wort&shy;schlange', color: '#2f7d4f', hint: 'Wer findet mehr Wörter?', art: GAMES.find(g => g.id === 'snake').art,
   get levels() { return snakeLevels(true); }, extra: again => snakeRows(true, again),
-  rules: 'Ihr sucht <b>nacheinander</b> Wörter im <b>selben Feld</b>. Die andere Person schaut so lange weg. Wische von Buchstabe zu Buchstabe, auch schräg. Jedes Feld zählt pro Wort nur einmal. Die Uhr läuft los, sobald du <b>auf deinen Namen tippst</b>, und hält an, solange ein Fenster offen ist. Am Ende wird verglichen: Wörter, die <b>beide</b> gefunden haben, zählen nicht. Für die übrigen gibt es Punkte: 3 Buchstaben 1 Punkt, dann 2, 4, 6, 9 und ab 8 Buchstaben 12. Auf der schweren Stufe brauchen Wörter mindestens 4 Buchstaben. Raster und Zeit stellt ihr vor dem Start ein.',
+  rules: 'Ihr sucht <b>nacheinander</b> Wörter im <b>selben Feld</b>. Die andere Person schaut so lange weg. Wische von Buchstabe zu Buchstabe, auch schräg. Jedes Feld zählt pro Wort nur einmal. Die Uhr läuft los, sobald du <b>auf deinen Namen tippst</b>, und hält an, solange ein Fenster offen ist. Am Ende wird verglichen: Wörter, die <b>beide</b> gefunden haben, zählen nicht. Für die übrigen gibt es Punkte: 3 Buchstaben 1 Punkt, dann 2, 4, 6, 9 und ab 8 Buchstaben 12. Auf der schweren Stufe brauchen Wörter mindestens 4 Buchstaben. Namen von Personen und Orten zählen nicht. Raster und Zeit stellt ihr vor dem Start ein.',
   create(level) {
     const { n, time } = snakePlan(level, true), z = snakeNew(level, n);
     return { lang: z.lang, n: z.n, min: z.min, grid: z.grid, time, left: time, found: [[], []], turn: 0, wait: true };
